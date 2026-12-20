@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+    background-color: #f8fafc;
+    scrollbar-color: #cbd5e1 #f1f5f9;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    background-color: #020617;
+    scrollbar-color: #475569 #0f172a;
+  }
+
+  body {
+    @apply bg-slate-100/70 text-slate-800 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100;
+  }
+}
