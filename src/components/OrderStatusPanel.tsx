@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -67,6 +67,15 @@ export function OrderStatusPanel({
   onTransitionScenario,
 }: OrderStatusPanelProps) {
   const [copiedNumber, setCopiedNumber] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const currentStepIndex = PROCESSING_STEPS.findIndex(
     (s) => s.stage === scenario.processingStage
@@ -77,7 +86,13 @@ export function OrderStatusPanel({
     try {
       await navigator.clipboard.writeText(orderNumber);
       setCopiedNumber(true);
-      window.setTimeout(() => setCopiedNumber(false), 2000);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedNumber(false);
+        copyTimerRef.current = null;
+      }, 2000);
     } catch {
       setCopiedNumber(false);
     }
@@ -110,14 +125,14 @@ export function OrderStatusPanel({
             >
               {copiedNumber ? (
                 <>
-                  <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <Check className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <span className="text-emerald-700 dark:text-emerald-300">
                     Скопировано
                   </span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-4 w-4" />
+                  <Copy className="h-4 w-4 shrink-0" />
                   <span>Копировать</span>
                 </>
               )}
@@ -130,27 +145,27 @@ export function OrderStatusPanel({
         </div>
 
         {/* Независимые бейджи двух процессов: Обработка и Оплата */}
-        <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col lg:items-end">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap lg:flex-col lg:items-end">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Обработка:
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3.5 py-1.5 text-[13px] font-semibold text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/60 dark:text-sky-200">
-              <PackageCheck className="h-4 w-4" />
-              {PROCESSING_STEPS[currentStepIndex]?.label ?? 'В работе'}
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-3.5 py-1.5 text-[13px] font-semibold text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/60 dark:text-sky-200">
+              <PackageCheck className="h-4 w-4 shrink-0" />
+              <span>{PROCESSING_STEPS[currentStepIndex]?.label ?? 'В работе'}</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Оплата:
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold ${paymentMeta.badgeClass}`}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-semibold ${paymentMeta.badgeClass}`}
               title={paymentMeta.hint}
             >
-              <CreditCard className="h-4 w-4" />
-              {paymentMeta.label}
+              <CreditCard className="h-4 w-4 shrink-0" />
+              <span>{paymentMeta.label}</span>
               {scenario.invoiceAvailable &&
                 scenario.isPreliminaryInvoice &&
                 scenario.paymentStatus === 'unpaid' && (
@@ -169,11 +184,14 @@ export function OrderStatusPanel({
           {PROCESSING_STEPS.map((step, index) => {
             const isCompleted = index < currentStepIndex;
             const isCurrent = index === currentStepIndex;
+            const isLast = index === PROCESSING_STEPS.length - 1;
 
             return (
               <div
                 key={step.stage}
                 className={`relative rounded-2xl border px-3.5 py-3 transition-colors ${
+                  isLast ? 'col-span-2 sm:col-span-1' : ''
+                } ${
                   isCurrent
                     ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-sky-500/70 dark:bg-sky-500/15 dark:text-sky-100'
                     : isCompleted
@@ -184,9 +202,9 @@ export function OrderStatusPanel({
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span>Шаг {index + 1}</span>
                   {isCompleted ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   ) : isCurrent ? (
-                    <Clock className="h-4 w-4 text-amber-300 dark:text-sky-300" />
+                    <Clock className="h-4 w-4 shrink-0 text-amber-300 dark:text-sky-300" />
                   ) : null}
                 </div>
                 <div className="mt-1.5 text-sm font-semibold leading-snug">
@@ -202,7 +220,7 @@ export function OrderStatusPanel({
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
         <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/50">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-700 dark:text-slate-200">
-            <Info className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+            <Info className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
             <span>Что происходит сейчас</span>
           </div>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -212,7 +230,7 @@ export function OrderStatusPanel({
 
         <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/50">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-700 dark:text-slate-200">
-            <ArrowRight className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
             <span>Что будет дальше</span>
           </div>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -256,7 +274,7 @@ export function OrderStatusPanel({
               onClick={() => onTransitionScenario('confirmed_unpaid')}
               className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 cursor-pointer"
             >
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
               Согласовать предложение
             </button>
           )}
@@ -268,7 +286,7 @@ export function OrderStatusPanel({
                 onClick={() => onTransitionScenario('in_fulfillment')}
                 className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-semibold text-amber-900 transition-colors hover:bg-amber-100/70 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100 dark:hover:bg-amber-900 cursor-pointer"
               >
-                <CreditCard className="h-4 w-4" />
+                <CreditCard className="h-4 w-4 shrink-0" />
                 Отметить как оплаченный (демо)
               </button>
             )}

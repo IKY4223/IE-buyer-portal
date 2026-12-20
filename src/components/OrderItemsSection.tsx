@@ -14,13 +14,9 @@ type FilterMode = 'all' | 'matched' | 'pending';
 
 interface OrderItemsSectionProps {
   items: readonly OrderItem[];
-  processingNote: string;
 }
 
-export function OrderItemsSection({
-  items,
-  processingNote,
-}: OrderItemsSectionProps) {
+export function OrderItemsSection({ items }: OrderItemsSectionProps) {
   const [filter, setFilter] = useState<FilterMode>('all');
   const [query, setQuery] = useState('');
 
@@ -49,6 +45,11 @@ export function OrderItemsSection({
       );
     });
   }, [items, filter, query]);
+
+  const handleResetFilters = () => {
+    setFilter('all');
+    setQuery('');
+  };
 
   return (
     <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -101,16 +102,25 @@ export function OrderItemsSection({
         </div>
       </div>
 
-      {/* Пустой результат поиска */}
+      {/* Пустой результат поиска / фильтра */}
       {filteredItems.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
           <Package className="h-10 w-10 text-slate-300 dark:text-slate-600" />
           <p className="mt-3 text-base font-semibold text-slate-700 dark:text-slate-200">
-            Ничего не найдено
+            В выбранном фильтре позиций нет
           </p>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Попробуйте сбросить фильтр или изменить поисковый запрос.
           </p>
+          {(filter !== 'all' || query.trim() !== '') && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            >
+              Сбросить фильтры
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -189,7 +199,7 @@ export function OrderItemsSection({
                         {isMatched ? (
                           <div className="space-y-2">
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300">
-                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                               Подобрано
                             </span>
                             {item.shippingEta && (
@@ -202,7 +212,7 @@ export function OrderItemsSection({
                         ) : (
                           <div className="space-y-1.5">
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-200">
-                              <Clock className="h-3.5 w-3.5" />
+                              <Clock className="h-3.5 w-3.5 shrink-0" />
                               Подбирается
                             </span>
                             <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -261,12 +271,12 @@ export function OrderItemsSection({
                     </span>
                     {isMatched ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                         Подобрано
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-200">
-                        <Clock className="h-3.5 w-3.5" />
+                        <Clock className="h-3.5 w-3.5 shrink-0" />
                         Подбирается
                       </span>
                     )}
@@ -288,15 +298,20 @@ export function OrderItemsSection({
                         <div className="mt-1 text-[15px] font-semibold text-slate-900 dark:text-white">
                           {item.supplierName}
                         </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                           {item.supplierSku && (
                             <span className="font-mono">
                               Арт: {item.supplierSku}
                             </span>
                           )}
+                          {item.isSimulatedDemo && (
+                            <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/70 dark:text-sky-300">
+                              демо-подбор
+                            </span>
+                          )}
                           {item.shippingEta && (
                             <span className="inline-flex items-center gap-1">
-                              <Truck className="h-3.5 w-3.5" />
+                              <Truck className="h-3.5 w-3.5 shrink-0" />
                               {item.shippingEta}
                             </span>
                           )}
@@ -331,7 +346,9 @@ export function OrderItemsSection({
 
       {counts.pending > 0 && (
         <div className="border-t border-slate-200/80 bg-slate-50/90 px-6 py-3.5 text-[13px] text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
-          {processingNote}
+          {counts.matched === 0
+            ? 'Позиции переданы на подбор поставщикам. Цены и сроки отгрузки появятся по мере оценки.'
+            : `Подобрано ${counts.matched} из ${counts.all} позиций. Ожидает подбора: ${counts.pending} поз. — после её оценки итоговая сумма обновится.`}
         </div>
       )}
     </section>

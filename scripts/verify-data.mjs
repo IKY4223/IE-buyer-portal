@@ -20,29 +20,54 @@ assert(
 );
 
 let matchedCount = 0;
+let pendingCount = 0;
 let computedTotalKopecks = 0;
 
 for (const item of order.items) {
+  assert(
+    Number.isInteger(item.quantity) && item.quantity > 0,
+    `Некорректное количество в позиции #${item.id}`
+  );
+
   if (item.status === 'matched') {
     matchedCount += 1;
+    assert(
+      Number.isInteger(item.unitPriceKopecks) && item.unitPriceKopecks > 0,
+      `Позиция #${item.id}: некорректная цена`
+    );
+    assert(
+      Number.isInteger(item.lineTotalKopecks) && item.lineTotalKopecks > 0,
+      `Позиция #${item.id}: некорректная сумма`
+    );
     assert(
       item.quantity * item.unitPriceKopecks === item.lineTotalKopecks,
       `Ошибка суммы в позиции #${item.id}`
     );
     computedTotalKopecks += item.lineTotalKopecks;
   } else if (item.status === 'pending') {
+    pendingCount += 1;
     assert(
       item.lineTotalKopecks === null && item.unitPriceKopecks === null,
       `Позиция #${item.id} в статусе pending не должна иметь цену`
     );
+  } else {
+    assert(false, `Неизвестный статус "${item.status}" у позиции #${item.id}`);
   }
 }
 
 assert(matchedCount === order.processedCount, 'Не совпадает processedCount');
 assert(computedTotalKopecks === order.totalKopecks, 'Не совпадает totalKopecks');
 assert(fs.existsSync(pdfPath), `Не найден PDF: ${pdfPath}`);
-assert(fs.statSync(pdfPath).size > 0, 'PDF пустой');
+
+const pdfBuffer = fs.readFileSync(pdfPath);
+assert(pdfBuffer.length > 0, 'PDF пустой');
+assert(
+  pdfBuffer.subarray(0, 5).toString('ascii') === '%PDF-',
+  'Файл invoice-demo.pdf не является корректным PDF (%PDF-)'
+);
 
 console.log(
-  `OK: ${order.items.length} поз., сумма ${(computedTotalKopecks / 100).toLocaleString('ru-RU')} ₽, PDF на месте.`
+  `OK: ${order.items.length} поз. (${matchedCount} подобрано, ${pendingCount} в подборе), сумма ${(
+    computedTotalKopecks / 100
+  ).toLocaleString('ru-RU')} ₽, PDF валиден (${pdfBuffer.length} байт).`
 );

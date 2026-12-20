@@ -16,8 +16,12 @@ type ThemeMode = 'light' | 'dark';
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
-  const saved = window.localStorage.getItem('buyer-portal-theme');
-  if (saved === 'light' || saved === 'dark') return saved;
+  try {
+    const saved = window.localStorage.getItem('buyer-portal-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // ignore storage errors in restricted environments
+  }
   return window.matchMedia('(prefers-color-scheme: dark)').matches
     ? 'dark'
     : 'light';
@@ -31,7 +35,11 @@ export function App() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
-    window.localStorage.setItem('buyer-portal-theme', theme);
+    try {
+      window.localStorage.setItem('buyer-portal-theme', theme);
+    } catch {
+      // ignore storage errors in restricted environments
+    }
   }, [theme]);
 
   const activeScenario = DEMO_SCENARIOS[activeScenarioId];
@@ -67,11 +75,7 @@ export function App() {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
-              <OrderItemsSection
-                items={activeScenario.items}
-                processingNote={baseOrderData.processingNote}
-              />
-
+              <OrderItemsSection items={activeScenario.items} />
               <PayerRequisitesCard payer={baseOrderData.payer} />
             </div>
 

@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  build-and-typecheck:
+  build-and-lint:
     runs-on: ubuntu-latest
 
     steps:
@@ -23,11 +23,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
       - name: Verify order math and PDF asset
         run: node scripts/verify-data.mjs
 
-      - name: TypeScript typecheck
-        run: npx tsc --noEmit
-
-      - name: Production build
+      - name: Typecheck and production build
         run: npm run build
